@@ -65,6 +65,7 @@ public static class Session
         Detection.RpcGuard.ResetSession();
         Detection.ChatGuard.ResetSession();
         Detection.MovementGuard.ResetSession();
+        Moderation.Greeter.ResetSession();
         Moderation.Lists.LobbyLocked = false;
     }
 }

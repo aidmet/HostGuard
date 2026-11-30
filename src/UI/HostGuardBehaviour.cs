@@ -32,6 +32,7 @@ public class HostGuardBehaviour : MonoBehaviour
             MovementGuard.Update();
             Punisher.Update();
             ChatCommands.Update();
+            Greeter.Update();
         }
         catch (Exception e)
         {
@@ -191,5 +192,7 @@ public class HostGuardBehaviour : MonoBehaviour
             GUILayout.Toggle(HostGuardConfig.ShowNotifications.Value, " Show chat notifications for kicks and bans");
         HostGuardConfig.ShowCommandsOnHost.Value =
             GUILayout.Toggle(HostGuardConfig.ShowCommandsOnHost.Value, " Show me the chat command list when I create a lobby");
+        HostGuardConfig.GreetJoiners.Value =
+            GUILayout.Toggle(HostGuardConfig.GreetJoiners.Value, " Greet each new player privately: \"" + SafeText.Clean(HostGuardConfig.GreetMessage.Value) + "\"");
     }
 }

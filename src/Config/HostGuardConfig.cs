@@ -74,6 +74,8 @@ public static class HostGuardConfig
     public static ConfigEntry<KeyCode> MenuKey { get; private set; } = null!;
     public static ConfigEntry<bool> ShowNotifications { get; private set; } = null!;
     public static ConfigEntry<bool> ShowCommandsOnHost { get; private set; } = null!;
+    public static ConfigEntry<bool> GreetJoiners { get; private set; } = null!;
+    public static ConfigEntry<string> GreetMessage { get; private set; } = null!;
     public static ConfigEntry<int> StrikesToKick { get; private set; } = null!;
     public static ConfigEntry<int> RpcFloodPerSecond { get; private set; } = null!;
     public static ConfigEntry<int> ChatFloodMessages { get; private set; } = null!;
@@ -99,6 +101,9 @@ public static class HostGuardConfig
         MenuKey = config.Bind("General", "MenuKey", KeyCode.F3, "Key that opens the HostGuard menu.");
         ShowNotifications = config.Bind("General", "ShowNotifications", true, "Show a chat warning when HostGuard kicks or bans someone.");
         ShowCommandsOnHost = config.Bind("General", "ShowCommandsOnHost", true, "Show you the chat command list (privately) when you create a lobby.");
+        GreetJoiners = config.Bind("Greeting", "GreetJoiners", false, "Send each player who joins a chat message that only they can see.");
+        GreetMessage = config.Bind("Greeting", "GreetMessage", "HostGuard made by ElegantDog is protecting this lobby.",
+            "The greeting text (max 100 characters). It appears as a chat message from you.");
         StrikesToKick = config.Bind("General", "StrikesToKick", 3, "Strikes before a player is kicked.");
 
         RpcFloodPerSecond = config.Bind("Limits", "RpcFloodPerSecond", 40, "Max RPCs per second from one client.");
