@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AmongUs.GameOptions;
 using HostGuard.Config;
 using HostGuard.Core;
@@ -10,21 +11,39 @@ namespace HostGuard.Detection;
 public static class KillGuard
 {
     private const float GameStartKillCooldown = 10f;
+    private const float CheckMurderLinkSeconds = 3f;
+
+    /// <summary>When each client last asked the host to approve a kill, to pair it with the MurderPlayer that follows.</summary>
+    private static readonly Dictionary<int, float> LastCheckMurder = new();
+
+    internal static void ResetGame() => LastCheckMurder.Clear();
     private static readonly float[] KillDistances = { 1f, 1.8f, 2.5f };
 
     public static bool ValidateCheckMurder(PlayerControl killer, int sender, uint targetNetId)
     {
-        if (!Tracking.InGame)
-        {
-            return !Punisher.Report(Check.RoleAbuse, sender, "kill attempt in the lobby");
-        }
+        if (!ValidateKiller(killer, sender, "kill attempt")) return false;
+        LastCheckMurder[sender] = Time.time;
+        return CheckKill(killer, sender, targetNetId);
+    }
 
-        var data = killer.Data;
-        if (data == null || data.Role == null || data.IsDead || !data.Role.CanUseKillButton)
-        {
-            return !Punisher.Report(Check.RoleAbuse, sender, $"kill attempt as {data?.RoleType.ToString() ?? "unknown"}{(data != null && data.IsDead ? " (dead)" : "")}");
-        }
+    /// <summary>
+    /// Vanilla killers send MurderPlayer themselves. If it follows the sender's own CheckMurder, that request
+    /// was already checked; a MurderPlayer with no CheckMurder skipped the host and gets the full checks.
+    /// </summary>
+    public static bool ValidateMurderPlayer(PlayerControl killer, int sender, uint targetNetId)
+    {
+        if (!ValidateKiller(killer, sender, "MurderPlayer")) return false;
 
+        if (LastCheckMurder.TryGetValue(sender, out var asked) && Time.time - asked <= CheckMurderLinkSeconds)
+        {
+            LastCheckMurder.Remove(sender);
+            return true;
+        }
+        return CheckKill(killer, sender, targetNetId);
+    }
+
+    private static bool CheckKill(PlayerControl killer, int sender, uint targetNetId)
+    {
         var target = Players.ByNetId(targetNetId);
         if (target == null || Tracking.InMeeting) return true; // Let vanilla reject it; this happens with lag.
 
@@ -34,6 +53,21 @@ public static class KillGuard
         {
             CheckCooldown(sender, options.GetFloat(FloatOptionNames.KillCooldown));
             CheckDistance(killer, target, sender, options.GetInt(Int32OptionNames.KillDistance));
+        }
+        return true;
+    }
+
+    /// <summary>The sender must be alive, in a game, and have a role with a kill button.</summary>
+    public static bool ValidateKiller(PlayerControl killer, int sender, string what)
+    {
+        if (!Tracking.InGame)
+        {
+            return !Punisher.Report(Check.RoleAbuse, sender, $"{what} in the lobby");
+        }
+        var data = killer.Data;
+        if (data == null || data.Role == null || data.IsDead || !data.Role.CanUseKillButton)
+        {
+            return !Punisher.Report(Check.RoleAbuse, sender, $"{what} as {data?.RoleType.ToString() ?? "unknown"}{(data != null && data.IsDead ? " (dead)" : "")}");
         }
         return true;
     }

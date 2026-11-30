@@ -55,12 +55,17 @@ public class HostGuardBehaviour : MonoBehaviour
         if (GUILayout.Button("Close", GUILayout.Width(70))) open = false;
         GUILayout.EndHorizontal();
 
-        var newTab = GUILayout.Toolbar(tab, Tabs);
-        if (newTab != tab)
+        // GUILayout.Toolbar is stripped from this game's build, so draw the tabs as buttons.
+        GUILayout.BeginHorizontal();
+        for (var i = 0; i < Tabs.Length; i++)
         {
-            tab = newTab;
-            scroll = Vector2.zero;
+            if (GUILayout.Button(i == tab ? $"<b>[{Tabs[i]}]</b>" : Tabs[i]) && i != tab)
+            {
+                tab = i;
+                scroll = Vector2.zero;
+            }
         }
+        GUILayout.EndHorizontal();
 
         scroll = GUILayout.BeginScrollView(scroll);
         switch (tab)

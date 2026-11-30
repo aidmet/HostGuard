@@ -14,7 +14,8 @@ namespace HostGuard.Detection;
 public static class MovementGuard
 {
     private const float SampleInterval = 0.25f;
-    private const float Slack = 1.5f;
+    private const float Slack = 3f;
+    private const float SpeedMargin = 3f;
 
     private static readonly Dictionary<byte, Vector2> LastPositions = new();
     private static float nextSample;
@@ -24,7 +25,12 @@ public static class MovementGuard
 
     internal static void Update()
     {
-        if (!Session.Active || HostGuardConfig.Action(Check.Movement) == DetectionAction.Off) return;
+        // Lobby movement is harmless and full of spawn teleports, so only games are checked.
+        if (!Session.Active || !Tracking.InGame || HostGuardConfig.Action(Check.Movement) == DetectionAction.Off)
+        {
+            LastPositions.Clear();
+            return;
+        }
 
         var now = Time.time;
         if (now < nextSample) return;
@@ -50,7 +56,7 @@ public static class MovementGuard
 
             var physics = pc.MyPhysics;
             var baseSpeed = physics == null ? 2.5f : pc.Data.IsDead ? physics.GhostSpeed : physics.Speed;
-            var allowed = baseSpeed * Mathf.Max(speedMod, 0.5f) * dt * 2f + Slack;
+            var allowed = baseSpeed * Mathf.Max(speedMod, 0.5f) * dt * SpeedMargin + Slack;
             var moved = Vector2.Distance(last, position);
             if (moved > allowed)
             {

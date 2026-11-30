@@ -15,39 +15,37 @@ namespace HostGuard.Detection;
 /// </summary>
 public static class RpcGuard
 {
-    /// <summary>Calls only the host sends; a client sending one is running a cheat.</summary>
+    /// <summary>
+    /// Calls only the host sends; a client sending one is running a cheat. Checked against the game code
+    /// (2026.9.29): SetName/SetColor come from the host's CheckName/CheckColor, SetRole/SetTasks from host-only
+    /// role and task assignment, and SetInfected/Exiled/AddVote have no sender at all. SetStartCounter, SendChatNote
+    /// and the meeting results were also confirmed in live public games (countdowns and a meeting, none received).
+    /// Ability results (MurderPlayer, Shapeshift, UseZipline, ...) are NOT here: in code only the host sends them,
+    /// but on official servers they arrive at the host anyway (server authority), so they're validated by role.
+    /// </summary>
     private static readonly HashSet<RpcCalls> HostOnly = new()
     {
         RpcCalls.SetInfected,
         RpcCalls.Exiled,
         RpcCalls.SetName,
         RpcCalls.SetColor,
-        RpcCalls.MurderPlayer,
-        RpcCalls.StartMeeting,
         RpcCalls.SetTasks,
         RpcCalls.SetRole,
-        RpcCalls.ProtectPlayer,
-        RpcCalls.Shapeshift,
-        RpcCalls.RejectShapeshift,
-        RpcCalls.StartVanish,
-        RpcCalls.StartAppear,
+        RpcCalls.SetStartCounter,
+        RpcCalls.SendChatNote,
         RpcCalls.CloseMeeting,
         RpcCalls.VotingComplete,
         RpcCalls.ClearVote,
         RpcCalls.AddVote,
     };
 
-    /// <summary>Calls that should be host-only but haven't been proven so; these only earn strikes.</summary>
+    /// <summary>
+    /// Host-only in the game code, but not yet seen in a live game (the server might send it, like MurderPlayer),
+    /// so it's logged rather than punished by default.
+    /// </summary>
     private static readonly HashSet<RpcCalls> Suspicious = new()
     {
-        RpcCalls.SetStartCounter,
-        RpcCalls.SendChatNote,
         RpcCalls.BootFromVent,
-        RpcCalls.UseZipline,
-        RpcCalls.TriggerSpores,
-        RpcCalls.LobbyTimeExpiring,
-        RpcCalls.ExtendLobbyTimer,
-        RpcCalls.SpiritGuideMessage,
     };
 
     private static readonly Dictionary<int, Queue<float>> RecentRpcs = new();
@@ -114,9 +112,15 @@ public static class RpcGuard
         switch (call)
         {
             case RpcCalls.ReportDeadBody:
+            case RpcCalls.StartMeeting:
                 return MeetingGuard.ValidateReport(pc, sender, reader.ReadByte());
             case RpcCalls.CheckMurder:
                 return KillGuard.ValidateCheckMurder(pc, sender, reader.ReadPackedUInt32());
+            case RpcCalls.UseZipline:
+            case RpcCalls.TriggerSpores:
+                return Tracking.InGame || !Punisher.Report(Check.RoleAbuse, sender, $"{call} in the lobby");
+            case RpcCalls.MurderPlayer:
+                return KillGuard.ValidateMurderPlayer(pc, sender, reader.ReadPackedUInt32());
             case RpcCalls.SendChat:
                 return ChatGuard.ValidateChat(pc, sender, reader.ReadString());
             case RpcCalls.SendQuickChat:
@@ -129,11 +133,16 @@ public static class RpcGuard
             case RpcCalls.CompleteTask:
                 return TaskGuard.ValidateCompleteTask(pc, sender, reader.ReadPackedUInt32());
             case RpcCalls.CheckShapeshift:
+            case RpcCalls.Shapeshift:
+            case RpcCalls.RejectShapeshift:
                 return RequireRole(pc, sender, call, RoleTypes.Shapeshifter);
             case RpcCalls.CheckProtect:
+            case RpcCalls.ProtectPlayer:
                 return RequireRole(pc, sender, call, RoleTypes.GuardianAngel);
             case RpcCalls.CheckVanish:
             case RpcCalls.CheckAppear:
+            case RpcCalls.StartVanish:
+            case RpcCalls.StartAppear:
                 return RequireRole(pc, sender, call, RoleTypes.Phantom);
             default:
                 return true;

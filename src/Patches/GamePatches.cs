@@ -21,7 +21,10 @@ internal static class PlayerPhysicsHandleRpcPatch
         RpcGuard.OnPhysicsRpc(__instance, callId, reader);
 }
 
-/// <summary>Meeting results and vote bookkeeping are host-only; drop them if a client sends them.</summary>
+/// <summary>
+/// Meeting results are host-only: the game code only sends them from the host, and a live meeting on official
+/// servers delivered none to the host. AddVote has no sender in the game at all.
+/// </summary>
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.HandleRpc))]
 internal static class MeetingHudHandleRpcPatch
 {
@@ -30,10 +33,10 @@ internal static class MeetingHudHandleRpcPatch
         if (!Session.Active) return true;
         switch ((RpcCalls)callId)
         {
+            case RpcCalls.AddVote:
             case RpcCalls.CloseMeeting:
             case RpcCalls.VotingComplete:
             case RpcCalls.ClearVote:
-            case RpcCalls.AddVote:
                 DetectionLog.Add(Config.Check.HostOnlyRpc, "unknown sender", $"meeting RPC {(RpcCalls)callId} sent to the host", "blocked");
                 return false;
             default:

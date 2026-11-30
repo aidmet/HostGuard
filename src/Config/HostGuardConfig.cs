@@ -47,13 +47,13 @@ public static class HostGuardConfig
 {
     private static readonly Dictionary<Check, (DetectionAction Default, string Description)> CheckInfo = new()
     {
-        [Check.HostOnlyRpc] = (DetectionAction.Kick, "A non-host sent an RPC only the host may send (SetName, SetColor, MurderPlayer, StartMeeting, SetRole, ...). Always a cheat."),
+        [Check.HostOnlyRpc] = (DetectionAction.Kick, "A non-host sent an RPC only the host may send (SetName, SetColor, SetRole, SetTasks, SetStartCounter, SendChatNote, ...). Always a cheat."),
         [Check.MeetingDuringLoad] = (DetectionAction.Kick, "Report/meeting sent in the lobby or while the game is still loading (the 0/0 task-win exploit)."),
         [Check.ForgedReport] = (DetectionAction.Kick, "Reported a body that doesn't exist or a player who is alive."),
         [Check.InvalidReport] = (DetectionAction.Strike, "Report that can happen through lag (dead reporter, meeting in Hide and Seek)."),
         [Check.MalformedRpc] = (DetectionAction.Kick, "RPC payload could not be parsed."),
         [Check.UnknownRpc] = (DetectionAction.Kick, "RPC id that vanilla Among Us does not use (custom mods or cheat menus). Whitelist modded friends."),
-        [Check.SuspiciousRpc] = (DetectionAction.Strike, "RPCs that are normally host-only but not proven so (SetStartCounter, BootFromVent, UseZipline, ...)."),
+        [Check.SuspiciousRpc] = (DetectionAction.LogOnly, "RPCs that are host-only in the game code but not yet confirmed live (BootFromVent)."),
         [Check.RpcFlood] = (DetectionAction.Kick, "Too many RPCs per second from one client."),
         [Check.ChatFlood] = (DetectionAction.Kick, "Too many chat messages in a short window."),
         [Check.ChatAdvertising] = (DetectionAction.Kick, "Chat contains an advertising pattern (links, invites)."),

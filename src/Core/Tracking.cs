@@ -74,6 +74,7 @@ public static class Tracking
     private static void ResetGame()
     {
         LastKillTimes.Clear();
+        Detection.KillGuard.ResetGame();
         GameStartTime = -1f;
         IntroDone = false;
         IntroDoneTime = -1f;
@@ -96,6 +97,8 @@ public static class Tracking
 
         if (!IntroDone)
         {
+            // Players are teleported to their spawn points while the game loads.
+            GrantMovementGrace(1f);
             if (IntroCutscene.Instance != null)
             {
                 introSeen = true;
