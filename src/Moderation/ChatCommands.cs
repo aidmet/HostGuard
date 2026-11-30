@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using HostGuard.Config;
@@ -24,7 +25,7 @@ public static class ChatCommands
         "/wl <player> - whitelist (never auto-punished)\n" +
         "/unwl <player> - remove from whitelist\n" +
         "/lock, /unlock - kick anyone who joins\n" +
-        "<player> = name, start of a name, or player id. Press F3 for the menu.";
+        "<player> = name (spaces are fine), start of a name, or player id like #5. Press F3 for the menu.";
 
     private static float welcomeAt = -1f;
 
@@ -51,10 +52,9 @@ public static class ChatCommands
     /// <summary>Returns true if the text was a HostGuard command and must not be sent.</summary>
     public static bool TryHandle(string text)
     {
-        var parts = text.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+        var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         var command = parts[0].ToLowerInvariant();
-        var arg = parts.Length > 1 ? parts[1] : "";
-        var rest = parts.Length > 2 ? parts[2] : "";
+        var args = parts.Length > 1 ? parts[1].Trim() : "";
 
         switch (command)
         {
@@ -67,15 +67,15 @@ public static class ChatCommands
                 return true;
             case "/kick":
             case "/ban":
-                WithTarget(arg, client =>
+                WithTarget(args, (client, reason) =>
                 {
                     var ban = command == "/ban";
-                    Punisher.Manual(client.Id, ban, string.IsNullOrWhiteSpace(rest) ? "removed by host" : rest);
+                    Punisher.Manual(client.Id, ban, string.IsNullOrWhiteSpace(reason) ? "removed by host" : reason);
                 });
                 return true;
             case "/unban":
-                if (string.IsNullOrWhiteSpace(arg)) Reply("Usage: /unban <friend code or name>");
-                else Reply(Lists.RemoveBan(text.Trim()[command.Length..].Trim()) ? "Unbanned." : "No matching ban.");
+                if (args.Length == 0) Reply("Usage: /unban <friend code or name>");
+                else Reply(Lists.RemoveBan(args.Trim('"')) ? "Unbanned." : "No matching ban.");
                 return true;
             case "/bans":
                 Reply(Lists.Bans.Count == 0
@@ -83,10 +83,10 @@ public static class ChatCommands
                     : string.Join(" | ", Lists.Bans.TakeLast(10).Select(b => $"{b.Name} {b.FriendCode} ({b.Reason})")));
                 return true;
             case "/wl":
-                WithTarget(arg, client => Reply(Lists.AddWhitelist(client) ? $"Whitelisted {client.PlayerName}." : $"{client.PlayerName} is already whitelisted or has no friend code."));
+                WithTarget(args, (client, _) => Reply(Lists.AddWhitelist(client) ? $"Whitelisted {client.PlayerName}." : $"{client.PlayerName} is already whitelisted or has no friend code."));
                 return true;
             case "/unwl":
-                WithTarget(arg, client => Reply(Lists.RemoveWhitelist(client) ? $"Removed {client.PlayerName} from the whitelist." : $"{client.PlayerName} wasn't whitelisted."));
+                WithTarget(args, (client, _) => Reply(Lists.RemoveWhitelist(client) ? $"Removed {client.PlayerName} from the whitelist." : $"{client.PlayerName} wasn't whitelisted."));
                 return true;
             case "/lock":
                 Lists.LobbyLocked = true;
@@ -101,38 +101,90 @@ public static class ChatCommands
         }
     }
 
-    private static void WithTarget(string query, Action<ClientData> action)
+    /// <summary>
+    /// Finds the player named at the start of <paramref name="args"/> and passes them, plus any text after the
+    /// name (the ban reason), to <paramref name="action"/>. Names can contain spaces, so every word-length is tried,
+    /// most specific first: an exact name ("5 10 chad"), then a player id ("5" or "#5"), then the start of a name.
+    /// A name in quotes is taken as-is.
+    /// </summary>
+    private static void WithTarget(string args, Action<ClientData, string> action)
     {
         if (!Session.Active)
         {
             Reply("HostGuard is inactive: you are not the host of this lobby.");
             return;
         }
-        if (string.IsNullOrWhiteSpace(query))
+        if (args.Length == 0)
         {
             Reply("Name a player (name, start of a name, or player id).");
             return;
         }
 
-        var matches = Players.RemoteClients()
-            .Where(c => Matches(c, query))
-            .ToList();
-        var exact = matches.Where(c => string.Equals(c.PlayerName, query, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (exact.Count == 1) matches = exact;
-
-        if (matches.Count == 0) Reply($"No player matches \"{query}\".");
-        else if (matches.Count > 1) Reply($"\"{query}\" matches {string.Join(", ", matches.Select(c => c.PlayerName))}. Be more specific.");
-        else action(matches[0]);
-    }
-
-    private static bool Matches(ClientData client, string query)
-    {
-        if (byte.TryParse(query.TrimStart('#'), out var playerId) && client.Character != null && client.Character.PlayerId == playerId)
+        var clients = Players.RemoteClients();
+        if (args.StartsWith('"'))
         {
-            return true;
+            var close = args.IndexOf('"', 1);
+            var quoted = close < 0 ? args[1..] : args[1..close];
+            var after = close < 0 ? "" : args[(close + 1)..].Trim();
+            var found = clients.Where(c => SameName(c.PlayerName, quoted)).ToList();
+            if (found.Count == 0) found = clients.Where(c => StartsWithName(c.PlayerName, quoted)).ToList();
+            Resolve(quoted, found, after, action);
+            return;
         }
-        return client.PlayerName != null && client.PlayerName.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+
+        var words = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string Head(int n) => string.Join(' ', words.Take(n));
+        string Tail(int n) => string.Join(' ', words.Skip(n));
+
+        for (var n = words.Length; n >= 1; n--)
+        {
+            var exact = clients.Where(c => SameName(c.PlayerName, Head(n))).ToList();
+            if (exact.Count > 0)
+            {
+                Resolve(Head(n), exact, Tail(n), action);
+                return;
+            }
+        }
+
+        // A bare number is only an id when it's the whole argument ("/kick 5 10" is the start of a name);
+        // "#5" is always an id, so "/ban #5 reason" works.
+        if ((words.Length == 1 || words[0].StartsWith('#')) && byte.TryParse(words[0].TrimStart('#'), out var playerId))
+        {
+            var byId = clients.Where(c => c.Character != null && c.Character.PlayerId == playerId).ToList();
+            if (byId.Count > 0 || words[0].StartsWith('#'))
+            {
+                Resolve(words[0], byId, Tail(1), action);
+                return;
+            }
+        }
+
+        for (var n = words.Length; n >= 1; n--)
+        {
+            var partial = clients.Where(c => StartsWithName(c.PlayerName, Head(n))).ToList();
+            if (partial.Count > 0)
+            {
+                Resolve(Head(n), partial, Tail(n), action);
+                return;
+            }
+        }
+        Reply($"No player matches \"{args}\".");
     }
+
+    private static void Resolve(string query, List<ClientData> matches, string rest, Action<ClientData, string> action)
+    {
+        if (matches.Count == 0) Reply($"No player matches \"{query}\".");
+        else if (matches.Count > 1) Reply($"\"{query}\" matches {string.Join(", ", matches.Select(c => c.PlayerName))}. Be more specific, or put the full name in quotes.");
+        else action(matches[0], rest);
+    }
+
+    private static string Normalize(string? name) =>
+        string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private static bool SameName(string? name, string query) =>
+        string.Equals(Normalize(name), Normalize(query), StringComparison.OrdinalIgnoreCase);
+
+    private static bool StartsWithName(string? name, string query) =>
+        Normalize(name).StartsWith(Normalize(query), StringComparison.OrdinalIgnoreCase);
 
     public static void Reply(string message)
     {

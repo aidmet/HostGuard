@@ -19,7 +19,8 @@ public static class RpcGuard
     /// Calls only the host sends; a client sending one is running a cheat. Checked against the game code
     /// (2026.9.29): SetName/SetColor come from the host's CheckName/CheckColor, SetRole/SetTasks from host-only
     /// role and task assignment, and SetInfected/Exiled/AddVote have no sender at all. SetStartCounter, SendChatNote
-    /// and the meeting results were also confirmed in live public games (countdowns and a meeting, none received).
+    /// StartMeeting and the meeting results were also confirmed in live public games (countdowns and meetings,
+    /// none received).
     /// Ability results (MurderPlayer, Shapeshift, UseZipline, ...) are NOT here: in code only the host sends them,
     /// but on official servers they arrive at the host anyway (server authority), so they're validated by role.
     /// </summary>
@@ -33,6 +34,7 @@ public static class RpcGuard
         RpcCalls.SetRole,
         RpcCalls.SetStartCounter,
         RpcCalls.SendChatNote,
+        RpcCalls.StartMeeting,
         RpcCalls.CloseMeeting,
         RpcCalls.VotingComplete,
         RpcCalls.ClearVote,
@@ -112,7 +114,6 @@ public static class RpcGuard
         switch (call)
         {
             case RpcCalls.ReportDeadBody:
-            case RpcCalls.StartMeeting:
                 return MeetingGuard.ValidateReport(pc, sender, reader.ReadByte());
             case RpcCalls.CheckMurder:
                 return KillGuard.ValidateCheckMurder(pc, sender, reader.ReadPackedUInt32());
@@ -120,7 +121,12 @@ public static class RpcGuard
             case RpcCalls.TriggerSpores:
                 return Tracking.InGame || !Punisher.Report(Check.RoleAbuse, sender, $"{call} in the lobby");
             case RpcCalls.MurderPlayer:
-                return KillGuard.ValidateMurderPlayer(pc, sender, reader.ReadPackedUInt32());
+            {
+                var targetNetId = reader.ReadPackedUInt32();
+                // Flags are only read for the diagnostic log; never treat a missing field as malformed.
+                var flags = reader.BytesRemaining >= 4 ? (MurderResultFlags)reader.ReadInt32() : MurderResultFlags.NULL;
+                return KillGuard.ValidateMurderPlayer(pc, sender, targetNetId, flags);
+            }
             case RpcCalls.SendChat:
                 return ChatGuard.ValidateChat(pc, sender, reader.ReadString());
             case RpcCalls.SendQuickChat:
