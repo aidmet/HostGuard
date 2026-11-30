@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using HostGuard.Config;
 using HostGuard.Core;
 using HostGuard.Moderation;
@@ -10,10 +9,6 @@ namespace HostGuard.Detection;
 
 public static class ChatGuard
 {
-    internal static readonly Regex RichText = new(
-        @"<\s*/?\s*(color|size|b|i|u|s|sprite|voffset|pos|line-height|alpha|mark|font|link|material|quad|space|br|indent|align|rotate|cspace|mspace|noparse|nobr|sup|sub|width|margin|style|gradient)\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
     private static readonly Dictionary<int, Queue<float>> RecentMessages = new();
 
     internal static void ResetSession() => RecentMessages.Clear();
@@ -27,9 +22,9 @@ public static class ChatGuard
         {
             return !Punisher.Report(Check.IllegalChat, sender, $"message of {message.Length} characters");
         }
-        if (RichText.IsMatch(message) || message.Contains('\n') || message.Contains('\r'))
+        if (SafeText.HasMarkup(message) || SafeText.HasControlChars(message))
         {
-            return !Punisher.Report(Check.IllegalChat, sender, $"rich text or line breaks: \"{Trim(message)}\"");
+            return !Punisher.Report(Check.IllegalChat, sender, $"markup or control characters: \"{Trim(message)}\"");
         }
 
         foreach (var pattern in HostGuardConfig.SplitList(HostGuardConfig.AdvertisingPatterns))

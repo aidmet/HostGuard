@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using HostGuard.Config;
+using HostGuard.Core;
 
 namespace HostGuard.Moderation;
 
@@ -21,11 +22,12 @@ public static class DetectionLog
 
     public static void Add(string category, string player, string detail, string outcome)
     {
-        var entry = new DetectionEntry(DateTime.Now, category, player, detail, outcome);
+        // Player names and chat end up here; neutralise markup and line breaks before storing.
+        var entry = new DetectionEntry(DateTime.Now, SafeText.Clean(category), SafeText.Clean(player), SafeText.Clean(detail), SafeText.Clean(outcome));
         Entries.Add(entry);
         if (Entries.Count > MaxEntries) Entries.RemoveAt(0);
 
-        var line = $"[{entry.Time:yyyy-MM-dd HH:mm:ss}] {category} | {player} | {detail} | {outcome}";
+        var line = $"[{entry.Time:yyyy-MM-dd HH:mm:ss}] {entry.Category} | {entry.Player} | {entry.Detail} | {entry.Outcome}";
         HostGuardPlugin.Logger.LogWarning(line);
         try
         {

@@ -54,6 +54,7 @@ public static class Session
             HostGuardPlugin.Logger.LogInfo(createdLobby
                 ? "Hosting a lobby; HostGuard active."
                 : "Joined another host's lobby; HostGuard inactive until you leave.");
+            if (createdLobby) Moderation.ChatCommands.QueueWelcome();
         }
     }
 

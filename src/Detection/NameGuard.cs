@@ -1,5 +1,6 @@
 using System;
 using HostGuard.Config;
+using HostGuard.Core;
 using HostGuard.Moderation;
 
 namespace HostGuard.Detection;
@@ -18,7 +19,7 @@ public static class NameGuard
 
         var shown = name.Length <= 30 ? name : name[..30] + "...";
         if (name.Length > HostGuardConfig.MaxNameLength.Value) return $"name too long ({name.Length}): \"{shown}\"";
-        if (ChatGuard.RichText.IsMatch(name) || name.Contains('\n') || name.Contains('\r')) return $"rich text in name: \"{shown}\"";
+        if (SafeText.HasMarkup(name) || SafeText.HasControlChars(name)) return $"markup or control characters in name: \"{shown}\"";
 
         foreach (var word in HostGuardConfig.SplitList(HostGuardConfig.BlockedNameWords))
         {

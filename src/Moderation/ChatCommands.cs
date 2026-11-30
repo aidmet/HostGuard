@@ -1,17 +1,52 @@
 using System;
 using System.Linq;
 using HarmonyLib;
+using HostGuard.Config;
 using HostGuard.Core;
 using InnerNet;
+using UnityEngine;
 
 namespace HostGuard.Moderation;
 
 /// <summary>Host-only chat commands. They are handled locally and never sent to other players.</summary>
 public static class ChatCommands
 {
+    private const float WelcomeDelaySeconds = 2f;
+
     private const string Help =
-        "/hg - this help | /kick <player> | /ban <player> [reason] | /unban <friend code or name> | " +
-        "/bans | /wl <player> | /unwl <player> | /lock | /unlock | /status";
+        "HostGuard is protecting your lobby. Commands (only you can see these):\n" +
+        "/hg - show this list\n" +
+        "/status - HostGuard state, lock, ban/whitelist counts\n" +
+        "/kick <player> - kick a player\n" +
+        "/ban <player> [reason] - ban and remember them\n" +
+        "/unban <code or name> - remove a ban\n" +
+        "/bans - show recent bans\n" +
+        "/wl <player> - whitelist (never auto-punished)\n" +
+        "/unwl <player> - remove from whitelist\n" +
+        "/lock, /unlock - kick anyone who joins\n" +
+        "<player> = name, start of a name, or player id. Press F3 for the menu.";
+
+    private static float welcomeAt = -1f;
+
+    /// <summary>Shows the command list to the host shortly after they create a lobby, once the chat exists.</summary>
+    public static void QueueWelcome()
+    {
+        if (HostGuardConfig.ShowCommandsOnHost.Value) welcomeAt = Time.time + WelcomeDelaySeconds;
+    }
+
+    internal static void Update()
+    {
+        if (welcomeAt < 0f || Time.time < welcomeAt) return;
+        if (!Session.Active)
+        {
+            welcomeAt = -1f;
+            return;
+        }
+        if (!HudManager.InstanceExists || HudManager.Instance.Chat == null) return;
+
+        welcomeAt = -1f;
+        Reply(Help);
+    }
 
     /// <summary>Returns true if the text was a HostGuard command and must not be sent.</summary>
     public static bool TryHandle(string text)
@@ -102,7 +137,7 @@ public static class ChatCommands
     public static void Reply(string message)
     {
         var chat = HudManager.InstanceExists ? HudManager.Instance.Chat : null;
-        if (chat != null) chat.AddChatWarning($"[HostGuard] {message}");
+        if (chat != null) chat.AddChatWarning($"[HostGuard] {SafeText.Clean(message)}");
         HostGuardPlugin.Logger.LogInfo(message);
     }
 }

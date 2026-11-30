@@ -31,6 +31,7 @@ public class HostGuardBehaviour : MonoBehaviour
             Tracking.Update();
             MovementGuard.Update();
             Punisher.Update();
+            ChatCommands.Update();
         }
         catch (Exception e)
         {
@@ -94,7 +95,7 @@ public class HostGuardBehaviour : MonoBehaviour
             var whitelisted = Lists.IsWhitelisted(client);
             var code = string.IsNullOrEmpty(client.FriendCode) ? "no friend code" : client.FriendCode;
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"{client.PlayerName}  <color=#999999>{code}  lvl {client.PlayerLevel + 1}  strikes {Punisher.StrikesFor(client.Id)}</color>{(whitelisted ? "  <color=#66cc66>WL</color>" : "")}");
+            GUILayout.Label($"{SafeText.Clean(client.PlayerName)}  <color=#999999>{SafeText.Clean(code)}  lvl {client.PlayerLevel + 1}  strikes {Punisher.StrikesFor(client.Id)}</color>{(whitelisted ? "  <color=#66cc66>WL</color>" : "")}");
             GUILayout.FlexibleSpace();
             GUI.enabled = Session.Active;
             if (GUILayout.Button("Kick", GUILayout.Width(60))) Punisher.Manual(client.Id, false, "kicked by host");
@@ -132,7 +133,7 @@ public class HostGuardBehaviour : MonoBehaviour
         foreach (var entry in Lists.Bans.ToList())
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"{entry.Name}  <color=#999999>{entry.FriendCode}  {entry.AddedUtc.ToLocalTime():yyyy-MM-dd}</color>  {entry.Reason}");
+            GUILayout.Label($"{SafeText.Clean(entry.Name)}  <color=#999999>{SafeText.Clean(entry.FriendCode)}  {entry.AddedUtc.ToLocalTime():yyyy-MM-dd}</color>  {SafeText.Clean(entry.Reason)}");
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Unban", GUILayout.Width(70))) Lists.RemoveBan(entry);
             GUILayout.EndHorizontal();
@@ -149,7 +150,7 @@ public class HostGuardBehaviour : MonoBehaviour
         foreach (var entry in Lists.Whitelist.ToList())
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"{entry.Name}  <color=#999999>{entry.FriendCode}</color>");
+            GUILayout.Label($"{SafeText.Clean(entry.Name)}  <color=#999999>{SafeText.Clean(entry.FriendCode)}</color>");
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Remove", GUILayout.Width(70))) Lists.RemoveWhitelist(entry);
             GUILayout.EndHorizontal();
@@ -183,5 +184,7 @@ public class HostGuardBehaviour : MonoBehaviour
             GUILayout.Toggle(HostGuardConfig.AutoLockDuringCountdown.Value, " Kick players who join during the start countdown");
         HostGuardConfig.ShowNotifications.Value =
             GUILayout.Toggle(HostGuardConfig.ShowNotifications.Value, " Show chat notifications for kicks and bans");
+        HostGuardConfig.ShowCommandsOnHost.Value =
+            GUILayout.Toggle(HostGuardConfig.ShowCommandsOnHost.Value, " Show me the chat command list when I create a lobby");
     }
 }

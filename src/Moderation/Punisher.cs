@@ -11,7 +11,7 @@ namespace HostGuard.Moderation;
 public static class Punisher
 {
     private static readonly Dictionary<int, int> Strikes = new();
-    private static readonly Dictionary<int, (bool Ban, string Reason)> Pending = new();
+    private static readonly Dictionary<int, (bool Ban, bool Save, string Reason)> Pending = new();
     private static readonly HashSet<int> Removed = new();
 
     public static int StrikesFor(int clientId) => Strikes.TryGetValue(clientId, out var s) ? s : 0;
@@ -67,26 +67,34 @@ public static class Punisher
                 Queue(clientId, false, check.ToString());
                 break;
             case DetectionAction.Ban:
-                DetectionLog.Add(check, who, detail, "ban");
+                // Automatic bans only last for this lobby: RPCs are attributed to the targeted player's owner,
+                // so a cheater could frame someone else. Only bans the host issues are saved to bans.json.
+                DetectionLog.Add(check, who, detail, "ban (this lobby)");
                 Queue(clientId, true, check.ToString());
                 break;
         }
         return true;
     }
 
-    /// <summary>Manual kick/ban from the menu or a chat command. Skips the whitelist.</summary>
+    /// <summary>Manual kick/ban from the menu or a chat command. Skips the whitelist; manual bans are saved.</summary>
     public static void Manual(int clientId, bool ban, string reason)
     {
         if (Players.IsLocalClient(clientId)) return;
-        DetectionLog.Add("Manual", Players.Describe(clientId), reason, ban ? "manual ban" : "manual kick");
-        Queue(clientId, ban, reason);
+        DetectionLog.Add("Manual", Players.Describe(clientId), reason, ban ? "manual ban (saved)" : "manual kick");
+        Queue(clientId, ban, reason, save: ban);
     }
 
-    public static void Queue(int clientId, bool ban, string reason)
+    /// <param name="save">Add the player to bans.json so they're banned from future lobbies too.</param>
+    public static void Queue(int clientId, bool ban, string reason, bool save = false)
     {
         if (Removed.Contains(clientId)) return;
-        if (Pending.TryGetValue(clientId, out var existing) && (existing.Ban || !ban)) return;
-        Pending[clientId] = (ban, reason);
+        if (Pending.TryGetValue(clientId, out var existing))
+        {
+            ban |= existing.Ban;
+            save |= existing.Save;
+            if (existing.Ban == ban && existing.Save == save) return;
+        }
+        Pending[clientId] = (ban, save, reason);
     }
 
     internal static void Update()
@@ -98,13 +106,13 @@ public static class Punisher
             return;
         }
 
-        foreach (var (clientId, (ban, reason)) in new List<KeyValuePair<int, (bool, string)>>(Pending))
+        foreach (var (clientId, (ban, save, reason)) in new List<KeyValuePair<int, (bool, bool, string)>>(Pending))
         {
             Pending.Remove(clientId);
             var client = Players.Client(clientId);
             if (client == null) continue;
 
-            if (ban) Lists.AddBan(client, reason);
+            if (ban && save) Lists.AddBan(client, reason);
             Removed.Add(clientId);
             AmongUsClient.Instance.KickPlayer(clientId, ban);
             Notify($"{(ban ? "Banned" : "Kicked")} {client.PlayerName}: {reason}");
@@ -123,6 +131,6 @@ public static class Punisher
         HostGuardPlugin.Logger.LogInfo(message);
         if (!HostGuardConfig.ShowNotifications.Value) return;
         var chat = HudManager.InstanceExists ? HudManager.Instance.Chat : null;
-        if (chat != null) chat.AddChatWarning($"[HostGuard] {message}");
+        if (chat != null) chat.AddChatWarning($"[HostGuard] {SafeText.Clean(message)}");
     }
 }

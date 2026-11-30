@@ -6,7 +6,10 @@ using UnityEngine;
 
 namespace HostGuard.Config;
 
-/// <summary>What HostGuard does when a check fires. Every level above Off also blocks the offending action.</summary>
+/// <summary>
+/// What HostGuard does when a check fires. Every level above Off also blocks the offending action.
+/// Ban removes the player for this lobby only; just bans you issue yourself are saved to bans.json.
+/// </summary>
 public enum DetectionAction
 {
     Off,
@@ -44,8 +47,8 @@ public static class HostGuardConfig
 {
     private static readonly Dictionary<Check, (DetectionAction Default, string Description)> CheckInfo = new()
     {
-        [Check.HostOnlyRpc] = (DetectionAction.Ban, "A non-host sent an RPC only the host may send (SetName, SetColor, MurderPlayer, StartMeeting, SetRole, ...). Always a cheat."),
-        [Check.MeetingDuringLoad] = (DetectionAction.Ban, "Report/meeting sent in the lobby or while the game is still loading (the 0/0 task-win exploit)."),
+        [Check.HostOnlyRpc] = (DetectionAction.Kick, "A non-host sent an RPC only the host may send (SetName, SetColor, MurderPlayer, StartMeeting, SetRole, ...). Always a cheat."),
+        [Check.MeetingDuringLoad] = (DetectionAction.Kick, "Report/meeting sent in the lobby or while the game is still loading (the 0/0 task-win exploit)."),
         [Check.ForgedReport] = (DetectionAction.Kick, "Reported a body that doesn't exist or a player who is alive."),
         [Check.InvalidReport] = (DetectionAction.Strike, "Report that can happen through lag (dead reporter, meeting in Hide and Seek)."),
         [Check.MalformedRpc] = (DetectionAction.Kick, "RPC payload could not be parsed."),
@@ -70,6 +73,7 @@ public static class HostGuardConfig
 
     public static ConfigEntry<KeyCode> MenuKey { get; private set; } = null!;
     public static ConfigEntry<bool> ShowNotifications { get; private set; } = null!;
+    public static ConfigEntry<bool> ShowCommandsOnHost { get; private set; } = null!;
     public static ConfigEntry<int> StrikesToKick { get; private set; } = null!;
     public static ConfigEntry<int> RpcFloodPerSecond { get; private set; } = null!;
     public static ConfigEntry<int> ChatFloodMessages { get; private set; } = null!;
@@ -94,6 +98,7 @@ public static class HostGuardConfig
 
         MenuKey = config.Bind("General", "MenuKey", KeyCode.F3, "Key that opens the HostGuard menu.");
         ShowNotifications = config.Bind("General", "ShowNotifications", true, "Show a chat warning when HostGuard kicks or bans someone.");
+        ShowCommandsOnHost = config.Bind("General", "ShowCommandsOnHost", true, "Show you the chat command list (privately) when you create a lobby.");
         StrikesToKick = config.Bind("General", "StrikesToKick", 3, "Strikes before a player is kicked.");
 
         RpcFloodPerSecond = config.Bind("Limits", "RpcFloodPerSecond", 40, "Max RPCs per second from one client.");
