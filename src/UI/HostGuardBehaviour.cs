@@ -193,6 +193,13 @@ public class HostGuardBehaviour : MonoBehaviour
         HostGuardConfig.ShowCommandsOnHost.Value =
             GUILayout.Toggle(HostGuardConfig.ShowCommandsOnHost.Value, " Show me the chat command list when I create a lobby");
         HostGuardConfig.GreetJoiners.Value =
-            GUILayout.Toggle(HostGuardConfig.GreetJoiners.Value, " Greet each new player privately: \"" + SafeText.Clean(HostGuardConfig.GreetMessage.Value) + "\"");
+            GUILayout.Toggle(HostGuardConfig.GreetJoiners.Value, " Post \"" + SafeText.Clean(HostGuardConfig.GreetMessage.Value) + "\" in chat when the lobby is nearly full");
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(HostGuardConfig.GreetSlotsLeft.Value == 0
+            ? "     Post when the lobby is completely full"
+            : $"     Post when {HostGuardConfig.GreetSlotsLeft.Value} slot(s) from full");
+        if (GUILayout.Button("-", GUILayout.Width(30)) && HostGuardConfig.GreetSlotsLeft.Value > 0) HostGuardConfig.GreetSlotsLeft.Value--;
+        if (GUILayout.Button("+", GUILayout.Width(30)) && HostGuardConfig.GreetSlotsLeft.Value < 10) HostGuardConfig.GreetSlotsLeft.Value++;
+        GUILayout.EndHorizontal();
     }
 }

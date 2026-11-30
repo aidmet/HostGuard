@@ -14,11 +14,7 @@ public static class JoinGuard
 
         Tracking.OnPlayerJoined(client.Id);
 
-        if (Lists.IsWhitelisted(client))
-        {
-            Greeter.Queue(client.Id);
-            return;
-        }
+        if (Lists.IsWhitelisted(client)) return;
 
         if (Lists.IsBanned(client))
         {
@@ -36,8 +32,6 @@ public static class JoinGuard
         {
             Punisher.Report(Check.NoFriendCode, client.Id, "joined without a friend code");
         }
-
-        Greeter.Queue(client.Id);
     }
 
     public static bool IsLocked(out string reason)
