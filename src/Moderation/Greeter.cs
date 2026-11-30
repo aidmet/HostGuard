@@ -18,12 +18,26 @@ public static class Greeter
 
     private const int MaxChatLength = 100;
 
+    /// <summary>Keep HostGuard's chat messages apart so the host isn't rate-limited.</summary>
+    public const float ChatSpacingSeconds = 3.5f;
+
     private static bool announcedThisRound;
 
     /// <summary>When HostGuard last posted in public chat, so its messages can be spaced out.</summary>
     public static float LastChatTime { get; set; } = -100f;
 
     internal static void ResetSession() => announcedThisRound = false;
+
+    /// <summary>True while the greeting is due but not yet sent, so auto-start can let it go first.</summary>
+    public static bool IsDue(int players) =>
+        HostGuardConfig.GreetJoiners.Value && !announcedThisRound && players >= Threshold();
+
+    private static int Threshold()
+    {
+        var options = GameOptionsManager.Instance?.CurrentGameOptions;
+        var max = options != null ? options.GetInt(Int32OptionNames.MaxPlayers) : 15;
+        return max - HostGuardConfig.GreetSlotsLeft.Value;
+    }
 
     internal static void Update()
     {
@@ -40,12 +54,9 @@ public static class Greeter
         if (announcedThisRound || !Session.Active || !HostGuardConfig.GreetJoiners.Value) return;
         if (client.GameState != InnerNetClient.GameStates.Joined || LobbyBehaviour.Instance == null) return;
 
-        var options = GameOptionsManager.Instance?.CurrentGameOptions;
-        if (options == null) return;
-
-        var threshold = options.GetInt(Int32OptionNames.MaxPlayers) - HostGuardConfig.GreetSlotsLeft.Value;
         var players = client.allClients.Count;
-        if (players < threshold || NewestJoinSeconds() < JoinDelaySeconds) return;
+        if (players < Threshold() || NewestJoinSeconds() < JoinDelaySeconds) return;
+        if (Time.time < LastChatTime + ChatSpacingSeconds) return;
 
         announcedThisRound = true;
         Send(HostGuardConfig.GreetMessage.Value, players);

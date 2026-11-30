@@ -21,9 +21,6 @@ public static class AutoStarter
     private const float JoinLeaveWindowSeconds = 0.5f;
     private const float StartTimeoutSeconds = 3f;
 
-    /// <summary>Keep chat messages apart so the host isn't rate-limited (the greeting may have just gone out).</summary>
-    private const float ChatSpacingSeconds = 3.5f;
-
     private enum State
     {
         Idle,
@@ -96,7 +93,9 @@ public static class AutoStarter
         switch (state)
         {
             case State.Idle:
-                if (players >= Threshold() && players >= manager.MinPlayers && !counting && now >= Greeter.LastChatTime + ChatSpacingSeconds)
+                // The greeting goes first when both are due; then wait so the two messages are spaced out.
+                if (players >= Threshold() && players >= manager.MinPlayers && !counting
+                    && !Greeter.IsDue(players) && now >= Greeter.LastChatTime + Greeter.ChatSpacingSeconds)
                 {
                     Say($"-= Game starting in {WarningSeconds:0} seconds =-");
                     warningEndsAt = now + WarningSeconds;
