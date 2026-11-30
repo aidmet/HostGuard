@@ -33,6 +33,7 @@ public class HostGuardBehaviour : MonoBehaviour
             Punisher.Update();
             ChatCommands.Update();
             Greeter.Update();
+            AutoStarter.Update();
         }
         catch (Exception e)
         {
@@ -200,6 +201,16 @@ public class HostGuardBehaviour : MonoBehaviour
             : $"     Post when {HostGuardConfig.GreetSlotsLeft.Value} slot(s) from full");
         if (GUILayout.Button("-", GUILayout.Width(30)) && HostGuardConfig.GreetSlotsLeft.Value > 0) HostGuardConfig.GreetSlotsLeft.Value--;
         if (GUILayout.Button("+", GUILayout.Width(30)) && HostGuardConfig.GreetSlotsLeft.Value < 10) HostGuardConfig.GreetSlotsLeft.Value++;
+        GUILayout.EndHorizontal();
+
+        HostGuardConfig.AutoStart.Value =
+            GUILayout.Toggle(HostGuardConfig.AutoStart.Value, " Auto-start when the lobby is nearly full (10s warning, /cancel to stop)");
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(HostGuardConfig.AutoStartSlotsLeft.Value == 0
+            ? "     Auto-start when the lobby is completely full"
+            : $"     Auto-start when {HostGuardConfig.AutoStartSlotsLeft.Value} slot(s) from full");
+        if (GUILayout.Button("-", GUILayout.Width(30)) && HostGuardConfig.AutoStartSlotsLeft.Value > 0) HostGuardConfig.AutoStartSlotsLeft.Value--;
+        if (GUILayout.Button("+", GUILayout.Width(30)) && HostGuardConfig.AutoStartSlotsLeft.Value < 10) HostGuardConfig.AutoStartSlotsLeft.Value++;
         GUILayout.EndHorizontal();
     }
 }

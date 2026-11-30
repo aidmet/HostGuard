@@ -25,6 +25,7 @@ public static class ChatCommands
         "/wl <player> - whitelist (never auto-punished)\n" +
         "/unwl <player> - remove from whitelist\n" +
         "/lock, /unlock - kick anyone who joins\n" +
+        "/cancel - stop an auto-start for this round\n" +
         "<player> = name (spaces are fine), start of a name, or player id like #5. Press F3 for the menu.";
 
     private static float welcomeAt = -1f;
@@ -91,6 +92,9 @@ public static class ChatCommands
             case "/lock":
                 Lists.LobbyLocked = true;
                 Reply("Lobby locked: new joiners will be kicked.");
+                return true;
+            case "/cancel":
+                Reply(AutoStarter.Cancel() ? "Auto-start cancelled until the next lobby round." : "No auto-start is pending.");
                 return true;
             case "/unlock":
                 Lists.LobbyLocked = false;

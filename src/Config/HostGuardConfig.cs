@@ -77,6 +77,8 @@ public static class HostGuardConfig
     public static ConfigEntry<bool> GreetJoiners { get; private set; } = null!;
     public static ConfigEntry<string> GreetMessage { get; private set; } = null!;
     public static ConfigEntry<int> GreetSlotsLeft { get; private set; } = null!;
+    public static ConfigEntry<bool> AutoStart { get; private set; } = null!;
+    public static ConfigEntry<int> AutoStartSlotsLeft { get; private set; } = null!;
     public static ConfigEntry<int> StrikesToKick { get; private set; } = null!;
     public static ConfigEntry<int> RpcFloodPerSecond { get; private set; } = null!;
     public static ConfigEntry<int> ChatFloodMessages { get; private set; } = null!;
@@ -104,10 +106,17 @@ public static class HostGuardConfig
         ShowCommandsOnHost = config.Bind("General", "ShowCommandsOnHost", true, "Show you the chat command list (privately) when you create a lobby.");
         GreetJoiners = config.Bind("Greeting", "GreetJoiners", false,
             "Post a message in public chat once the lobby is nearly full (once per lobby round).");
-        GreetMessage = config.Bind("Greeting", "GreetMessage", "HostGuard made by ElegantDog is protecting this lobby.",
-            "The message (max 100 characters). It appears as a chat message from you.");
+        GreetMessage = config.Bind("Greeting", "GreetMessage", "-= HostGuard by ElegantDog is protecting this lobby =-",
+            "The message (max 100 characters). It appears as a chat message from you. Only letters, numbers, spaces and " +
+            "? ! , . ' : ; ( ) / \\ % ^ & - = # are sent: anything else is removed, because the server disconnects you for " +
+            "\"Hacking\" if your chat has characters a normal player can't type (like < or >).");
         GreetSlotsLeft = config.Bind("Greeting", "GreetSlotsLeft", 2,
             "Post the message when the lobby is this many players away from full (0 = only when completely full).");
+        AutoStart = config.Bind("AutoStart", "AutoStart", false,
+            "Start the game automatically when the lobby is nearly full: warn in chat, wait 10 seconds, then start the countdown. " +
+            "While on, a countdown stopped by someone joining or leaving is restarted. /cancel stops it for this lobby round.");
+        AutoStartSlotsLeft = config.Bind("AutoStart", "AutoStartSlotsLeft", 2,
+            "Auto-start when the lobby is this many players away from full (0 = only when completely full).");
         StrikesToKick = config.Bind("General", "StrikesToKick", 3, "Strikes before a player is kicked.");
 
         RpcFloodPerSecond = config.Bind("Limits", "RpcFloodPerSecond", 40, "Max RPCs per second from one client.");

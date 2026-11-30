@@ -20,6 +20,9 @@ public static class Greeter
 
     private static bool announcedThisRound;
 
+    /// <summary>When HostGuard last posted in public chat, so its messages can be spaced out.</summary>
+    public static float LastChatTime { get; set; } = -100f;
+
     internal static void ResetSession() => announcedThisRound = false;
 
     internal static void Update()
@@ -61,10 +64,12 @@ public static class Greeter
     private static void Send(string message, int players)
     {
         var host = PlayerControl.LocalPlayer;
-        if (host == null || string.IsNullOrWhiteSpace(message)) return;
+        message = SafeText.ForChat(message);
+        if (host == null || message.Length == 0) return;
         if (message.Length > MaxChatLength) message = message[..MaxChatLength];
 
         host.RpcSendChat(message);
+        LastChatTime = Time.time;
         HostGuardPlugin.Logger.LogInfo($"Announced HostGuard in chat ({players} players in lobby)");
     }
 }

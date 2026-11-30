@@ -41,5 +41,23 @@ public static class SafeText
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Symbols the vanilla chat box lets players type (TextBoxTMP's allowed set, game 2026.9.29). The server
+    /// disconnects a host for "Hacking" when its chat contains anything else (e.g. '&lt;' or '&gt;').
+    /// </summary>
+    private const string ChatSymbols = @"?!,.':;()/\%^&-=# ";
+
+    /// <summary>Strips everything a vanilla player couldn't type, so HostGuard's own chat never looks modded.</summary>
+    public static string ForChat(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        var sb = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' || ChatSymbols.IndexOf(c) >= 0) sb.Append(c);
+        }
+        return sb.ToString().Trim();
+    }
+
     private static bool IsControl(char c) => char.IsControl(c) || c == LineSeparator || c == ParagraphSeparator;
 }

@@ -79,5 +79,15 @@ internal static class MurderPlayerPatch
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerJoined))]
 internal static class OnPlayerJoinedPatch
 {
-    public static void Postfix(ClientData data) => JoinGuard.OnPlayerJoined(data);
+    public static void Postfix(ClientData data)
+    {
+        AutoStarter.OnJoinOrLeave();
+        JoinGuard.OnPlayerJoined(data);
+    }
+}
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+internal static class OnPlayerLeftPatch
+{
+    public static void Postfix() => AutoStarter.OnJoinOrLeave();
 }
