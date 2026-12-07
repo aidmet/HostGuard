@@ -5,6 +5,7 @@ using HostGuard.Core;
 using HostGuard.Detection;
 using HostGuard.Moderation;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HostGuard.UI;
 
@@ -18,6 +19,7 @@ public class HostGuardBehaviour : MonoBehaviour
     private int tab;
     private Vector2 scroll;
     private Rect window = new(40, 40, 720, 520);
+    private string lastScene = "";
 
     public HostGuardBehaviour(IntPtr ptr) : base(ptr)
     {
@@ -34,6 +36,7 @@ public class HostGuardBehaviour : MonoBehaviour
             ChatCommands.Update();
             Greeter.Update();
             AutoStarter.Update();
+            ShowModStampOnMainMenu();
         }
         catch (Exception e)
         {
@@ -41,6 +44,18 @@ public class HostGuardBehaviour : MonoBehaviour
         }
 
         if (Input.GetKeyDown(HostGuardConfig.MenuKey.Value)) open = !open;
+    }
+
+    /// <summary>
+    /// Innersloth's mod policy requires the mod stamp during all gameplay with a mod. The game's ModManager
+    /// draws it once asked; it's asked again each time the main menu loads, the same way Reactor did it.
+    /// </summary>
+    private void ShowModStampOnMainMenu()
+    {
+        var scene = SceneManager.GetActiveScene().name;
+        if (scene == lastScene) return;
+        lastScene = scene;
+        if (scene == "MainMenu" && ModManager.InstanceExists) ModManager.Instance.ShowModStamp();
     }
 
     private void OnGUI()

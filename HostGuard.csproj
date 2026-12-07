@@ -6,7 +6,7 @@
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <AssemblyName>HostGuard</AssemblyName>
         <RootNamespace>HostGuard</RootNamespace>
-        <Version>0.1.0</Version>
+        <Version>0.1.1</Version>
         <DebugType>embedded</DebugType>
         <CheckEolTargetFramework>false</CheckEolTargetFramework>
         <!-- Override with: dotnet build -p:AmongUs="path\to\Among Us" -->
@@ -22,11 +22,9 @@
         <Reference Include="$(AmongUs)\BepInEx\core\0Harmony.dll" Private="false" />
         <Reference Include="$(AmongUs)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />
         <Reference Include="$(AmongUs)\BepInEx\core\Il2CppInterop.Common.dll" Private="false" />
-        <Reference Include="lib\Reactor.dll" Private="false" />
     </ItemGroup>
 
     <Target Name="CopyToGame" AfterTargets="Build" Condition="Exists('$(AmongUs)\BepInEx\plugins')">
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(AmongUs)\BepInEx\plugins\" />
-        <Copy SourceFiles="lib\Reactor.dll" DestinationFolder="$(AmongUs)\BepInEx\plugins\" SkipUnchangedFiles="true" />
     </Target>
 </Project>

@@ -1,6 +1,6 @@
 # HostGuard
 
-Host-only lobby moderation for Among Us (BepInEx 6 IL2CPP + Reactor). Only the host installs it; players without the mod can join as normal.
+Host-only lobby moderation for Among Us (BepInEx 6 IL2CPP). Only the host installs it; players without the mod can join as normal.
 
 HostGuard only runs in lobbies you create. If you join someone else's lobby it stays inactive until you leave.
 
@@ -18,17 +18,19 @@ HostGuard only runs in lobbies you create. If you join someone else's lobby it s
 1. finds your Steam Among Us folder (or asks you for it),
 2. shows exactly what it will do and asks before changing anything,
 3. installs BepInEx 6.0.0-be.793 if you don't have it, and
-4. downloads `HostGuard.dll` and `Reactor.dll` into `BepInEx/plugins`.
+4. downloads `HostGuard.dll` into `BepInEx/plugins`, and offers to remove `Reactor.dll` left by older versions.
 
 The first launch after installing BepInEx takes a few minutes while it sets itself up.
 
-**Manual:** install [BepInEx 6 IL2CPP](https://builds.bepinex.dev/projects/bepinex_be) (be.793 tested) into the Among Us folder, then copy `HostGuard.dll` and `Reactor.dll` from the latest release into `BepInEx/plugins`.
+**Manual:** install [BepInEx 6 IL2CPP](https://builds.bepinex.dev/projects/bepinex_be) (be.793 tested) into the Among Us folder, then copy `HostGuard.dll` from the latest release into `BepInEx/plugins`.
 
 **Building from source:** `dotnet build -c Release` builds and copies the DLLs into `D:\SteamLibrary\steamapps\common\Among Us`; pass `-p:AmongUs="<path>"` for another install. Run the game with BepInEx once first so it generates the interop assemblies the project references.
 
-**Uninstall:** delete `HostGuard.dll` and `Reactor.dll` from `BepInEx/plugins`. To turn off all mods, rename or delete `winhttp.dll` in the Among Us folder.
+**Uninstall:** delete `HostGuard.dll` from `BepInEx/plugins`. To turn off all mods, rename or delete `winhttp.dll` in the Among Us folder.
 
-Tested against Among Us 2026.9.29 (Steam).
+Tested against Among Us 2026.9.29 and 2026.12.1 (Steam).
+
+**Upgrading from 0.1.0:** delete `Reactor.dll` from `BepInEx/plugins` (or run the new `install.bat`, which offers to). HostGuard no longer uses Reactor: Reactor adds its own data to the join message, which gets you kicked or banned for "Hacking" when you join other people's lobbies.
 
 ## Use
 - **F3** opens the menu: players (kick/ban/whitelist), detections, bans, whitelist and per-check settings.
@@ -41,5 +43,3 @@ Among Us doesn't tell the host who sent an RPC, so HostGuard attributes each RPC
 
 ## Disclaimer
 This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.
-
-Reactor (`lib/Reactor.dll`) is by NuclearPowered, licensed LGPL-3.0-or-later.

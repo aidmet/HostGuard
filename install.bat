@@ -13,8 +13,7 @@ $Repo = 'aidmet/HostGuard'
 $BepInExVersion = '6.0.0-be.793'
 $BepInExUrl = 'https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip'
 $Downloads = @(
-    @{ Name = 'HostGuard.dll'; Url = "https://github.com/$Repo/releases/latest/download/HostGuard.dll" },
-    @{ Name = 'Reactor.dll';   Url = "https://github.com/$Repo/releases/latest/download/Reactor.dll" }
+    @{ Name = 'HostGuard.dll'; Url = "https://github.com/$Repo/releases/latest/download/HostGuard.dll" }
 )
 
 function Ask($question) {
@@ -49,7 +48,7 @@ function Find-AmongUs {
 
 Write-Host ''
 Write-Host '=== HostGuard installer ===' -ForegroundColor Cyan
-Write-Host 'Host-only lobby moderation for Among Us (BepInEx 6 + Reactor).'
+Write-Host 'Host-only lobby moderation for Among Us (BepInEx 6).'
 Write-Host 'This mod is not affiliated with Among Us or Innersloth LLC.' -ForegroundColor DarkGray
 Write-Host ''
 
@@ -83,11 +82,25 @@ if ($hasBepInEx) {
     Write-Host "  - Download BepInEx $BepInExVersion (about 33 MB) from builds.bepinex.dev and extract it into:"
     Write-Host "      $game"
 }
-Write-Host "  - Download HostGuard.dll and Reactor.dll from github.com/$Repo into:"
+Write-Host "  - Download HostGuard.dll from github.com/$Repo into:"
 Write-Host "      $plugins"
 $others = @(Get-ChildItem $plugins -Filter *.dll -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin 'HostGuard.dll', 'Reactor.dll' })
 if ($others.Count -gt 0) {
     Write-Host "  Note: other mods are in your plugins folder ($($others.Name -join ', ')). They may conflict with HostGuard." -ForegroundColor Yellow
+}
+
+# Older HostGuard versions installed Reactor. Reactor adds mod data to the join message, which gets you kicked
+# or banned ("Hacking") when you join other people's lobbies, so offer to remove it.
+$reactor = Join-Path $plugins 'Reactor.dll'
+$removeReactor = $false
+if (Test-Path $reactor) {
+    Write-Host ''
+    Write-Host '  Reactor.dll is in your plugins folder. HostGuard no longer needs it, and Reactor gets you' -ForegroundColor Yellow
+    Write-Host '  kicked or banned when you join other people''s lobbies.' -ForegroundColor Yellow
+    if ($others.Count -gt 0) {
+        Write-Host '  Your other mods might need Reactor, so only remove it if you know they don''t.' -ForegroundColor Yellow
+    }
+    $removeReactor = Ask '  Remove Reactor.dll?'
 }
 Write-Host ''
 if (-not (Ask 'Continue?')) { Write-Host 'Nothing was changed.'; return }
@@ -110,6 +123,11 @@ try {
         $tempFile = Join-Path $temp $file.Name
         Invoke-WebRequest $file.Url -OutFile $tempFile -UseBasicParsing
         Copy-Item $tempFile (Join-Path $plugins $file.Name) -Force
+    }
+
+    if ($removeReactor) {
+        Remove-Item $reactor -Force
+        Write-Host 'Removed Reactor.dll.'
     }
 }
 catch {

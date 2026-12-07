@@ -1,5 +1,4 @@
 using InnerNet;
-using UnityEngine;
 
 namespace HostGuard.Core;
 
@@ -46,15 +45,22 @@ public static class Session
             return;
         }
 
-        if (!decided)
+        // AmHost can read true for a moment while joining someone else's lobby, before the game has
+        // learned who the host is. Once our own player has spawned, the host is known for certain.
+        if (!decided && PlayerControl.LocalPlayer != null)
         {
             decided = true;
             createdLobby = client.AmHost;
             ResetAll();
-            HostGuardPlugin.Logger.LogInfo(createdLobby
-                ? "Hosting a lobby; HostGuard active."
-                : "Joined another host's lobby; HostGuard inactive until you leave.");
-            if (createdLobby) Moderation.ChatCommands.QueueWelcome();
+            if (createdLobby)
+            {
+                HostGuardPlugin.Logger.LogInfo("Hosting a lobby; HostGuard active.");
+                Moderation.ChatCommands.QueueWelcome();
+            }
+            else
+            {
+                HostGuardPlugin.Logger.LogInfo("Joined another host's lobby; HostGuard inactive until you leave.");
+            }
         }
     }
 
